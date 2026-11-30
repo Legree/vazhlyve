@@ -1646,7 +1646,7 @@ const PLANES = {
     lead: 'Перший пасажирський лайнер КБ Антонова. Чотиримоторний турбогвинтовий літак, здатний працювати навіть із ґрунтових аеродромів. Літав на внутрішніх лініях до початку 1970-х.',
     stats: [['1957', 'перший політ'], ['4', 'двигуни АІ-20'], ['до 100', 'пасажирів']],
     facts: ['Перший політ — 7 березня 1957 року.', 'Двигуни АІ-20 розробило запорізьке КБ Івченка.', 'Назву «Україна» отримав на честь республіки, де працювало КБ Антонова.', 'На його основі створили вантажний Ан-12 — один із наймасовіших транспортних літаків у світі.'] },
-  an124: { eye: 'Борт 3 · 11%', title: 'Ан-124 «Руслан»', wiki: 'Antonov_An-124_Ruslan', commons: 'Antonov Airlines An-124 UR-82',
+  an124: { eye: 'Борт 3 · 11%', title: 'Ан-124 «Руслан»', wiki: 'Antonov_An-124_Ruslan',
     lead: 'Важкий транспортний літак, створений у Києві. Понад три десятиліття — найбільший серійний вантажний літак світу. На «Русланах» Antonov Airlines перевозить негабаритні вантажі по всій планеті.',
     stats: [['1982', 'перший політ'], ['до 120 т', 'вантажу'], ['4', 'двигуни Д-18Т']],
     facts: ['Перший політ — 24 грудня 1982 року.', 'Вантажна кабіна відкривається з обох боків: ніс піднімається вгору, а ззаду опускається рампа.', 'Шасі вміє «присідати», щоб техніка могла своїм ходом заїхати на борт.', '1985 року встановив світовий рекорд, піднявши 171 т вантажу на висоту понад 10 км.'] },
@@ -1658,37 +1658,10 @@ const PLANES = {
 (function () {
   const dlg = $('#planeDlg'); if (!dlg) return;
   const img = $('#plImg'), ph = $('#plPh'), cap = $('#plCap');
-  const cache = {};
+
   function setPhoto(p, key) {
     const src = document.querySelector(`.fleet [data-plane="${key}"] svg.plane`);
     ph.innerHTML = src ? src.outerHTML : ''; ph.hidden = false; img.hidden = true; cap.innerHTML = '';
-    const show = d => {
-      if (!d || !d.src) return;
-      img.onload = () => { img.hidden = false; ph.hidden = true; };
-      img.src = d.src; img.alt = p.title;
-      cap.innerHTML = `Фото: <a href="${d.page}" target="_blank" rel="noopener">Вікіпедія / Wikimedia Commons</a>`;
-    };
-    if (cache[key]) return show(cache[key]);
-    const BAD = /RA-|Volga|Aeroflot|Russia|Росси|Волга/i;
-    const done = d => { cache[key] = d; if (dlg.dataset.key === key) show(d); };
-    const fromSummary = () => fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + p.wiki)
-      .then(r => r.ok ? r.json() : null)
-      .then(j => {
-        if (!j) return;
-        let s = (j.thumbnail && j.thumbnail.source) || (j.originalimage && j.originalimage.source);
-        if (!s || BAD.test(decodeURIComponent(s))) return;
-        s = s.replace(/\/(\d+)px-/, '/960px-');
-        done({ src: s, page: (j.content_urls && j.content_urls.desktop && j.content_urls.desktop.page) || ('https://en.wikipedia.org/wiki/' + p.wiki) });
-      });
-    if (!p.commons) { fromSummary().catch(() => {}); return; }
-    /* Лише фото бортів Antonov Airlines (UR-), без російських реєстрацій і лівреї. */
-    fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=40&gsrsearch=' + encodeURIComponent(p.commons) + '&prop=imageinfo&iiprop=url&iiurlwidth=960')
-      .then(r => r.ok ? r.json() : null)
-      .then(j => {
-        const pages = j && j.query && j.query.pages ? Object.values(j.query.pages).sort((a, b) => (a.index || 0) - (b.index || 0)) : [];
-        const hit = pages.find(x => /UR-8\d{4}/i.test(x.title) && /\.jpe?g$/i.test(x.title) && !BAD.test(x.title) && x.imageinfo && x.imageinfo[0] && x.imageinfo[0].thumburl);
-        if (hit) done({ src: hit.imageinfo[0].thumburl, page: hit.imageinfo[0].descriptionurl });
-      }).catch(() => {});
   }
   function open(key) {
     const p = PLANES[key]; if (!p) return;
